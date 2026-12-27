@@ -1,32 +1,69 @@
 # TrueUpscale
 
-Upscales photos up to 4 times and removes grain, entirely in the visitor's browser.
-Nothing is uploaded, so hosting is only static files.
+**Free image upscaler that runs entirely in your browser.** Upscale photos, anime and art up to 4 times and remove grain. No upload, account, watermark or daily limit.
+
+![TrueUpscale home page with a cat photo, before and after upscaling](docs/screenshot.jpg)
+
+## Results
+
+All of these are real results from the app.
+
+**Small photo, Max mode**
+
+![Close-up of a cat's face, before and after upscaling](docs/cat.jpg)
+
+**Grain and compression, Fast mode** (grain added for this test)
+
+![Coffee cup with heavy grain, before and after cleaning](docs/grain.jpg)
+
+**Drawings and anime, Art mode**
+
+![Drawing of a house and power lines, before and after upscaling](docs/art.jpg)
+
+**Travel photo, Max mode**
+
+![Pavilion with tiled roofs, before and after upscaling](docs/travel.jpg)
+
+## Features
+
+- Upscale 2× or 4×, or keep the size and only clean the photo
+- Three modes: **Fast** for most photos, **Max** for fine texture, **Art** for anime and drawings
+- Sliders for grain removal and original texture
+- Drag to compare before and after, and zoom to 100%
+- Save as JPEG, PNG or WebP
+- Shows how large the result prints at 300 DPI
+- Works offline after a mode has been used once
+- Uses the graphics chip through WebGPU, or the processor when that isn't available
+
+![The app on a phone: home page, settings and finished photo](docs/phone.jpg)
+
+## Limits
+
+It draws in likely detail and cannot recover what the camera never recorded. Tiny or blurred faces come out poorly and may not look like the person. Large photos can take many minutes without a usable graphics chip.
 
 ## Run it
 
-    npm install
-    npm run dev        # local development
-    npm run preview    # the real build on Cloudflare's local server
+```bash
+npm install
+npm run dev        # local development
+npm run preview    # the real build on Cloudflare's local server
+```
 
-## Put it on Cloudflare
+## Deploy to Cloudflare
 
-    npx wrangler login
-    npm run deploy
+1. Put your public address in `site.config.json`, for example `{ "url": "https://example.com" }`. This adds the canonical links, share image and `sitemap.xml` that search engines need.
+2. Deploy:
 
-The address is printed at the end. To deploy on every push instead, connect the GitHub
-repository in Cloudflare under Workers, with build command `npm run build` and deploy
-command `npx wrangler deploy`.
+```bash
+npx wrangler login
+npm run deploy
+```
 
-## Set your address first
+To deploy on every push, connect the repository in Cloudflare under Workers. Use `npm run build` as the build command and `npx wrangler deploy` as the deploy command.
 
-Put the public address in `site.config.json`, for example `{ "url": "https://trueupscale.com" }`,
-then deploy. This adds the canonical links, share image and `sitemap.xml` that Google needs.
-If you change the address later, change it there and deploy again.
+## How it works
 
-After the first deploy, add the site in Google Search Console and submit `/sitemap.xml`.
-
-## How it fits together
+The photo is cut into overlapping tiles. A Web Worker runs each tile through [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) using [ONNX Runtime Web](https://onnxruntime.ai), matches the colour back to the original and joins the tiles together. Models are stored at half precision and split into parts under Cloudflare's 25 MiB file limit.
 
 | File | Job |
 |---|---|
@@ -35,14 +72,16 @@ After the first deploy, add the site in Google Search Console and submit `/sitem
 | `scripts/build-pages.mjs` | Turns both into HTML, `robots.txt` and `sitemap.xml` |
 | `src/main.ts` | Page behaviour |
 | `src/viewer.ts` | Before/after comparison and zoom |
-| `src/worker.ts` | Cuts the photo into tiles, runs the model, corrects colour, joins it up |
+| `src/worker.ts` | Tiling, running the model and colour matching |
 | `src/files.ts` | Downloads models once and keeps them on the device |
 | `src/sw.template.js` | Makes the page open offline |
 | `public/_headers` | Security rules. The two Cross-Origin lines also allow multi-core processing, so keep them |
 | `tools/convert_models.py` | Rebuilds `public/models` from the official Real-ESRGAN files |
 
-If you change anything in `public/models`, raise the number in `files-v2` in `src/files.ts`,
-or returning visitors keep the old models.
+If you change anything in `public/models`, raise the number in `files-v2` in `src/files.ts`, or returning visitors keep the old models.
 
-Real-ESRGAN is BSD 3-Clause and ONNX Runtime is MIT. Both allow commercial use if their notices
-stay with the app, which is what `public/licenses.txt` is for.
+## Credits and licence
+
+The code is under the [MIT licence](LICENSE). Real-ESRGAN is BSD 3-Clause and ONNX Runtime is MIT. Their notices are in [`public/licenses.txt`](public/licenses.txt) and must stay with the app.
+
+Sample photos: cat by Stéfan van der Walt (CC0), coffee by Rachel Michetti (CC0), pavilion by [danielbuechele](https://www.flickr.com/photos/danielbuechele/6061409035/) ([CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)), upscaled, resized and cropped.

@@ -1,6 +1,8 @@
 import type * as Ort from 'onnxruntime-web'
 import { getFile, gunzip, OfflineError } from './files'
-import type { Job, FromWorker, ToWorker, ModelName } from './types'
+import { cleanEdges, enlargeMask, SIDE } from './cutout'
+import { findFlat, keyOut } from './flat'
+import type { Job, CutJob, FromWorker, ToWorker, ModelName } from './types'
 
 declare const __ORT_VERSION__: string
 type Weights = { parts: string[]; bytes: number }
@@ -110,8 +112,91 @@ function mirror(i: number, n: number) {
   return i < n ? i : p - i
 }
 
+type CutFile = { graph: string; parts: string[]; bytes: number; layout: [channels: number, count: number][] }
+
+async function cutSession(b: Backend, onProgress: (loaded: number, total: number) => void) {
+  if (session?.key === b + '/cut') return { ort: await runtime(b), s: session.s }
+  const m = JSON.parse(new TextDecoder().decode(await getFile(MODELS + 'cut.json'))) as CutFile
+  const total = m.bytes + (runtimes[b] ? 0 : b === 'gpu' ? 7.1e6 : 3.8e6)
+  let loaded = 0
+  const add = (n: number) => onProgress(Math.min(loaded += n, total), total)
+  const [ort, graph, ...parts] = await Promise.all([
+    runtime(b, add), getFile(MODELS + m.graph, add).then(gunzip), ...m.parts.map(p => getFile(MODELS + p, add))])
+  post({ type: 'preparing' })
+  const raw = new Uint8Array(await new Blob(parts).arrayBuffer())
+  const weights = new Float32Array(m.layout.reduce((n, [, c]) => n + c, 0))
+  let at = 0, from = 0
+  for (const [channels, count] of m.layout) {
+    if (!channels) {
+      weights.set(new Float32Array(raw.slice(from, from + count * 4).buffer), at); from += count * 4
+    } else {
+      const scale = new Float32Array(raw.slice(from, from + channels * 4).buffer); from += channels * 4
+      const q = new Int8Array(raw.buffer, from, count), each = count / channels; from += count
+      for (let c = 0, i = 0; c < channels; c++) for (let j = 0; j < each; j++, i++) weights[at + i] = q[i] * scale[c]
+    }
+    at += count
+  }
+  await session?.s.release().catch(() => {})
+  session = null
+  const s = await ort.InferenceSession.create(graph, {
+    executionProviders: [b === 'gpu' ? 'webgpu' : 'wasm'],
+    externalData: [{ path: 'weights', data: new Uint8Array(weights.buffer) }],
+    graphOptimizationLevel: 'all',
+    // Reusing buffers less keeps the peak memory within what a browser tab may use
+    enableCpuMemArena: false, enableMemPattern: false,
+  })
+  session = { key: b + '/cut', s }
+  return { ort, s }
+}
+
+async function cut(job: CutJob) {
+  const check = () => { if (current !== job.id) throw new Cancelled() }
+  const progress = (loaded: number, total: number) => { if (current === job.id) post({ type: 'download', id: job.id, loaded, total }) }
+  const small = new Uint8ClampedArray(job.small)
+  let flat: ReturnType<typeof findFlat> = null
+  if (job.alpha) return done(new Float32Array(job.alpha))
+  const full = new Uint8ClampedArray(job.pixels)
+  flat = findFlat(full, job.width, job.height)
+  if (flat && (job.byColour ?? flat.graphic)) {
+    const mask = keyOut(full, job.width, job.height, flat)
+    post({ type: 'cutout', id: job.id, alpha: mask.buffer, pixels: job.pixels, plain: true, byColour: true }, [mask.buffer, job.pixels])
+    return
+  }
+  backend ??= await pickBackend()
+  const n = SIDE * SIDE, input = new Float32Array(3 * n)
+  const mean = [.485, .456, .406], std = [.229, .224, .225]
+  for (let c = 0; c < 3; c++) for (let i = 0; i < n; i++) input[c * n + i] = (small[i * 4 + c] / 255 - mean[c]) / std[c]
+
+  const attempt = async (b: Backend) => {
+    const { ort, s } = await cutSession(b, progress)
+    check()
+    const result = await s.run({ image: new ort.Tensor('float32', input, [1, 3, SIDE, SIDE]) })
+    const alpha = Float32Array.from(result.alpha.data as Float32Array)
+    result.alpha.dispose()
+    if (!alpha.every(v => v >= 0 && v <= 1)) throw new Error('Wrong cutout')
+    return alpha
+  }
+  let r
+  try { r = await attempt(backend) } catch (e) {
+    if (backend !== 'gpu' || e instanceof Cancelled || e instanceof OfflineError) throw e
+    console.warn('GPU failed, continuing on the processor', e)
+    backend = 'cpu'; session = null
+    check()
+    r = await attempt('cpu')
+  }
+  await new Promise(f => setTimeout(f))
+  check()
+  done(r)
+
+  function done(found: Float32Array) {
+    cleanEdges(new Uint8ClampedArray(job.pixels), job.width, job.height, small, found)
+    const alpha = enlargeMask(found, job.width, job.height)
+    post({ type: 'cutout', id: job.id, alpha: alpha.buffer, pixels: job.pixels, plain: !!flat, byColour: false }, [alpha.buffer, job.pixels])
+  }
+}
+
 /** Cuts a square out of the photo, mirroring it where the square runs over the side. */
-function cut(px: Uint8ClampedArray, w: number, h: number, x0: number, y0: number, size: number) {
+function crop(px: Uint8ClampedArray, w: number, h: number, x0: number, y0: number, size: number) {
   const out = new Float32Array(3 * size * size), plane = size * size
   const cols = Array.from({ length: size }, (_, x) => mirror(x0 + x, w))
   for (let y = 0, o = 0; y < size; y++) {
@@ -183,7 +268,7 @@ async function run(job: Job) {
     const cols = Math.ceil(w / core), rows = Math.ceil(h / core)
     for (let r = 0, done = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
       const x = c * core, y = r * core
-      const input = cut(px, w, h, x - pad, y - pad, size)
+      const input = crop(px, w, h, x - pad, y - pad, size)
       const result = await s.run({ input: new ort.Tensor('float32', input, [1, 3, size, size]) })
       const out = result.output.data as Float32Array
       // Some graphics drivers return garbage without reporting an error
@@ -224,7 +309,7 @@ self.onmessage = (e: MessageEvent<ToWorker>) => {
     queue = queue.then(async () => { backend ??= await pickBackend(); post({ type: 'backend', backend }); await runtime(backend) }).catch(() => {})
   } else {
     current = m.job.id
-    queue = queue.then(() => run(m.job)).catch(err => {
+    queue = queue.then(() => m.type === 'cut' ? cut(m.job) : run(m.job)).catch(err => {
       if (err instanceof Cancelled) return
       console.error(err)
       post({ type: 'error', id: m.job.id, offline: err instanceof OfflineError })

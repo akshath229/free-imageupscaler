@@ -19,7 +19,8 @@ function layout() {
   const left = Math.max(0, x), right = Math.min(vw, x + pw), line = left + (right - left) * at
   split.style.left = line + 'px'
   split.style.top = Math.max(0, y) + 'px'; split.style.bottom = Math.max(0, vh - y - ph) + 'px'
-  after.style.clipPath = comparing ? `inset(0 0 0 ${line - x}px)` : ''
+  after.style.clipPath = comparing ? `inset(0 0 0 ${line - x}px)` : 'none'
+  photo.style.setProperty('--line-at', comparing ? line - x + 1 + 'px' : '100%')
   split.hidden = !comparing
   split.setAttribute('aria-valuenow', String(Math.round(at * 100)))
 }
@@ -47,12 +48,21 @@ zoom.addEventListener('click', e => {
   if (z) setZoom(z === 'full')
 })
 view.addEventListener('dblclick', e => {
-  if (cover) return
+  if (cover || viewer.onPaint) return
   const r = view.getBoundingClientRect(); setZoom(!full, e.clientX - r.left, e.clientY - r.top)
 })
 let drag: { line: boolean; px: number; py: number } | null = null
+type Phase = 'start' | 'move' | 'end' | 'hover' | 'leave'
+/** Sends a pointer event to the brush, in photo pixels. */
+function brush(phase: Phase, e: PointerEvent) {
+  const r = view.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top
+  viewer.onPaint!(phase, (sx - x) / scale, (sy - y) / scale, 1 / scale, sx, sy)
+}
+let painting = false
+view.addEventListener('pointerleave', e => { if (viewer.onPaint && !painting) brush('leave', e) })
 view.addEventListener('pointerdown', e => {
   if (e.button) return
+  if (viewer.onPaint) { painting = true; view.setPointerCapture(e.pointerId); brush('start', e); return }
   const onLine = split.contains(e.target as Node)
   if (!full && !comparing) return
   drag = { line: onLine || !full, px: e.clientX - x, py: e.clientY - y }
@@ -61,11 +71,14 @@ view.addEventListener('pointerdown', e => {
   if (drag.line && !onLine && e.pointerType === 'mouse') moveLine(e.clientX)
 })
 view.addEventListener('pointermove', e => {
+  if (viewer.onPaint) return brush(painting ? 'move' : 'hover', e)
   if (!drag) return
   if (drag.line) moveLine(e.clientX)
   else { x = e.clientX - drag.px; y = e.clientY - drag.py; layout() }
 })
-for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, () => { drag = null; view.classList.remove('drag') })
+for (const t of ['pointerup', 'pointercancel']) view.addEventListener(t, e => {
+  if (painting && viewer.onPaint) brush('end', e as PointerEvent)
+  painting = false; drag = null; view.classList.remove('drag') })
 split.addEventListener('keydown', e => {
   const step = { ArrowLeft: -.05, ArrowDown: -.05, ArrowRight: .05, ArrowUp: .05, Home: -1, End: 1 }[e.key]
   if (!step) return
@@ -74,6 +87,8 @@ split.addEventListener('keydown', e => {
 new ResizeObserver(layout).observe(view)
 
 export const viewer = {
+  /** While set, dragging paints instead of moving the line. */
+  onPaint: null as null | ((phase: Phase, x: number, y: number, perPixel: number, sx: number, sy: number) => void),
   /** Fill the whole area, cropping the sides. Used for the sample. */
   cover(on: boolean) { cover = on; layout() },
   /** Size of the finished photo in pixels. */

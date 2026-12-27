@@ -43,6 +43,8 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-t
 .photo { position: absolute; left: 0; top: 0; transform-origin: 0 0 }
 .photo canvas, .photo img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; -webkit-user-drag: none }
 .photo canvas { display: none }
+/* The original stops at the line, so none of it shows around a cutout */
+.photo > canvas, .photo > img { clip-path: inset(0 calc(100% - var(--line-at, 50%)) 0 0) }
 .after { position: absolute; inset: 0; clip-path: inset(0 0 0 50%) }
 #texture { opacity: 0 }
 .zoom { visibility: hidden }
@@ -50,7 +52,8 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-t
 .working .photo canvas { display: block }
 .working .sample { display: none }
 .working .zoom { visibility: visible }
-.split { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; outline-offset: -4px }
+.split { position: absolute; top: 0; bottom: 0; width: 44px; margin-left: -22px; cursor: ew-resize; touch-action: none; outline: 0 }
+.split:focus-visible span { outline: 3px solid var(--ink); outline-offset: 2px }
 .split::before { content: ''; position: absolute; inset: 0 auto 0 50%; width: 2px; margin-left: -1px; background: var(--marker) }
 .split span { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px; border-radius: 50%; background: var(--marker) }
 .split span::before, .split span::after { content: ''; position: absolute; top: 13px; border: solid var(--ink); border-width: 0 0 2px 2px; width: 8px; height: 8px; left: 10px; rotate: 45deg }
@@ -68,7 +71,7 @@ nav a:hover, nav a[aria-current] { text-decoration: underline; text-decoration-t
 .panel { padding: 40px; overflow-y: auto; background: var(--yellow) }
 .working .panel { background: var(--panel); padding: 28px 32px }
 #intro { min-height: 100%; display: flex; flex-direction: column; justify-content: center }
-h1 { font-size: clamp(42px, 4.6vw, 76px); line-height: .98; font-weight: 740; font-stretch: 112%; letter-spacing: -.03em; text-wrap: balance }
+h1 { font-size: clamp(42px, 4vw, 66px); line-height: .98; font-weight: 740; font-stretch: 112%; letter-spacing: -.03em; text-wrap: balance }
 .lede { font-size: 20px; line-height: 1.45; margin: 22px 0 32px; max-width: 32ch }
 #intro .main { height: 64px; font-size: 20px }
 #intro .hint { color: var(--ink); margin-top: 12px; font-size: 15px }
@@ -85,6 +88,44 @@ h1 { font-size: clamp(42px, 4.6vw, 76px); line-height: .98; font-weight: 740; fo
 #controls { display: grid; gap: 22px }
 .file { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: -10px 0 -6px }
 .file p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
+#tasks { display: grid; grid-template-columns: 1fr 1fr }
+#tasks label { position: relative; cursor: pointer }
+#tasks input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit }
+#tasks span { display: grid; place-items: center; height: 48px; border: 1px solid var(--ink); font-weight: 620 }
+#tasks label:first-of-type span { border-radius: 6px 0 0 6px; border-right: 0 }
+#tasks label:last-of-type span { border-radius: 0 6px 6px 0 }
+#tasks input:checked + span { background: var(--yellow) }
+#tasks input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px }
+.check { display: flex; gap: 12px; align-items: center; font-weight: 600; cursor: pointer; min-height: 32px }
+.check input { width: 20px; height: 20px; margin: 0 }
+.checks { background: repeating-conic-gradient(#d9d9d9 0 25%, #fff 0 50%) 0 0 / 20px 20px }
+#subject { position: absolute; inset: 0; mask-size: 100% 100%; mask-repeat: no-repeat }
+.legend { font-weight: 600; margin-bottom: 8px }
+.fix { display: grid; grid-template-columns: 1fr 1fr 1fr }
+.fix button { height: 46px; border: 1px solid var(--ink); background: none; cursor: pointer; font-weight: 600 }
+.fix button + button { border-left: 0 }
+.fix button:first-child { border-radius: 6px 0 0 6px }
+.fix button:last-child { border-radius: 0 6px 6px 0 }
+.fix button[aria-pressed=true] { background: var(--yellow) }
+.fix button:disabled { color: #8a8a8a; cursor: default }
+#brush-row { margin-top: 14px }
+.ring { position: absolute; translate: -50% -50%; border: 2px solid #fff; outline: 1.5px solid var(--ink); border-radius: 50%; pointer-events: none }
+.brushing .view { cursor: crosshair; touch-action: none }
+/* A faint original shows where Restore can bring things back */
+.brushing #before { opacity: .28; z-index: 1; pointer-events: none }
+.backs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.backs label { position: relative; cursor: pointer; font-size: 15px; text-align: center }
+.backs label > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit }
+.backs span { display: block; height: 48px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 4px; background-color: #fff; overflow: hidden }
+.backs label > input:checked + span { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink), 0 5px 0 1px var(--yellow) }
+.backs label > input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px }
+.backs .pick { position: relative }
+#color { width: 130%; height: 160%; margin: -10px -15%; padding: 0; border: 0; background: none; cursor: pointer }
+#name-row label { font-weight: 600; font-size: 15px; display: block; margin-bottom: 5px }
+.name { display: flex; align-items: center; border: 1px solid var(--ink); border-radius: 6px; background: var(--field) }
+.name:focus-within { outline: 3px solid var(--ink); outline-offset: 2px }
+.name input { flex: 1; min-width: 0; height: 48px; border: 0; background: none; padding: 0 4px 0 14px; outline: 0; text-overflow: ellipsis }
+.name span { padding-right: 14px; color: var(--soft) }
 fieldset { border: 0; padding: 0; min-width: 0 }
 fieldset:disabled, .range:has(input:disabled) { opacity: .5 }
 legend { font-weight: 600; padding: 0; margin-bottom: 8px }
@@ -121,7 +162,7 @@ select { border: 1px solid var(--ink); border-radius: 6px; background: var(--fie
 .main.again { background: none; color: var(--ink); border: 1px solid var(--ink) }
 .main.again:hover { background: #e4e4e4 }
 
-.act { display: grid; gap: 12px; position: sticky; bottom: -28px; background: var(--panel); padding: 12px 0 28px; margin-bottom: -28px }
+.act { display: grid; gap: 10px; z-index: 1; border-top: 1px solid var(--line); position: sticky; bottom: -28px; background: var(--panel); padding: 12px 0 28px; margin-bottom: -28px }
 .sizes + .hint { margin-top: 10px }
 
 main > section { padding: 88px 28px 0 }
@@ -137,10 +178,11 @@ main > section .hint { font-size: 15px; margin-top: 12px }
 .text p + p { margin-top: 14px }
 
 .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 28px; margin-top: 32px }
-.shot-travel { grid-column: 1 / -1 }
+.shot-cut .cmp { background: repeating-conic-gradient(#d9d9d9 0 25%, #fff 0 50%) 0 0 / 20px 20px }
+.shot-travel, .shot-cut { grid-column: 1 / -1 }
 .cmp { --at: 50%; position: relative; overflow: hidden }
 .cmp img { display: block; width: 100%; height: auto }
-.shot-travel .cmp img { aspect-ratio: 2 / 1; object-fit: cover }
+.shot-travel .cmp img, .shot-cut .cmp img { aspect-ratio: 2 / 1; object-fit: cover }
 .cmp .b { position: absolute; inset: 0; height: 100%; clip-path: inset(0 calc(100% - var(--at)) 0 0) }
 .cmp input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y }
 .cmp span { position: absolute; inset: 0 auto 0 var(--at); width: 3px; margin-left: -1px; background: var(--yellow); pointer-events: none }
@@ -216,7 +258,8 @@ footer :focus-visible, .band :focus-visible { outline-color: var(--yellow) }
   .steps { gap: 28px }
   .steps li { display: grid; grid-template-columns: 56px 1fr; column-gap: 18px }
   .steps li::before { grid-row: span 2; margin: 0 }
-  .shot-travel .cmp img { aspect-ratio: 3 / 2 }
+  .shot-travel .cmp img, .shot-cut .cmp img { aspect-ratio: 3 / 2 }
+  .shot-cut { grid-column: auto }
   main > .band { margin-top: 64px; padding: 56px 18px }
   .faq { padding-bottom: 72px !important }
   footer { padding: 40px 18px }

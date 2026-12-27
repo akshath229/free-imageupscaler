@@ -13,7 +13,7 @@ function serviceWorker(): Plugin {
     closeBundle() {
       const list = (d: string): string[] => readdirSync('dist/' + d, { withFileTypes: true })
         .flatMap(e => e.isDirectory() ? list(d + e.name + '/') : [d + e.name])
-      const files = list('').filter(f => !/^(_headers|sw\.js|404\.html|robots\.txt|sitemap\.xml|licenses\.txt|share\.jpg)$|\.bin$|\.onnx$|models\.json$|\.map$/.test(f)
+      const files = list('').filter(f => !/^(_headers|sw\.js|404\.html|robots\.txt|sitemap\.xml|licenses\.txt|google[0-9a-f]+\.html|share\.jpg)$|\.bin$|\.onnx$|models\.json$|\.map$/.test(f)
         && !/latin-ext|vietnamese/.test(f))
       const hash = createHash('sha256')
       files.forEach(f => hash.update(readFileSync('dist/' + f)))

@@ -8,6 +8,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="TrueUpscale">
 <meta property="og:title" content="{{title}}"><meta property="og:description" content="{{description}}">
 {{abs}}
+{{google}}
 <meta name="theme-color" content="#ffc800">
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="/icon-192.png">
@@ -16,7 +17,7 @@
 <link rel="stylesheet" href="/src/style.css">
 <script type="application/ld+json">{{json}}</script>
 </head>
-<body data-preset="{{preset}}">
+<body data-preset="{{preset}}" data-task="{{task}}">
 <a class="skip" href="#tool">Skip to the upscaler</a>
 <header class="top">
   <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28">TrueUpscale</a>
@@ -38,6 +39,12 @@
         <p id="file-name"></p>
         <button type="button" class="link" id="change">Change photo</button>
       </div>
+      <fieldset id="tasks">
+        <legend class="sr">What to do</legend>
+        <label><input type="radio" name="task" value="up"><span>Upscale</span></label><label><input type="radio" name="task" value="cut"><span>Remove background</span></label>
+      </fieldset>
+      <p id="cut-info">Finds the main subject and cuts it out, including hair and soft edges. <i id="cut-note">45&nbsp;MB to download, once.</i> <span id="cut-phone" hidden>It needs a lot of memory, so a computer works better than a phone.</span></p>
+      <label class="check" id="keep-row" hidden><input type="checkbox" id="keep-cut" checked> Keep the background removed</label>
       <fieldset id="quality">
         <legend>Quality</legend>
         <label class="option"><input type="radio" name="model" value="fast"><span><b>Fast</b><small>Clean and sharp. Right for most photos.</small></span></label>
@@ -58,6 +65,26 @@
         <label for="grain">Grain removal</label><output id="grain-out" for="grain">100%</output>
         <input type="range" id="grain" min="0" max="100" step="10" value="100">
       </div>
+      <fieldset id="back-row" hidden>
+        <legend>Background</legend>
+        <div class="backs">
+          <label><input type="radio" name="back" value="none" checked><span class="checks"></span>Transparent</label>
+          <label><input type="radio" name="back" value="white"><span></span>White</label>
+          <label><input type="radio" name="back" value="color"><span class="pick"><input type="color" id="color" value="#ffc800" aria-label="Background colour"></span>Colour</label>
+        </div>
+      </fieldset>
+      <label class="check" id="colour-row" hidden><input type="checkbox" id="by-colour"> Remove the plain colour everywhere, also inside shapes</label>
+      <div id="fix-row" hidden>
+        <p class="legend" id="fix-label">Fix by hand</p>
+        <div class="fix" role="group" aria-labelledby="fix-label">
+          <button type="button" id="erase" aria-pressed="false">Erase</button><button type="button" id="restore" aria-pressed="false">Restore</button><button type="button" id="undo" disabled>Undo</button>
+        </div>
+        <div class="range" id="brush-row" hidden>
+          <label for="brush-size">Brush size</label>
+          <input type="range" id="brush-size" min="6" max="140" value="36">
+          <p class="hint">Paint on the picture. Use 100% zoom for small details.</p>
+        </div>
+      </div>
       <div class="range" id="texture-row" hidden>
         <label for="blend">Original texture</label><output id="blend-out" for="blend">0%</output>
         <input type="range" id="blend" min="0" max="50" step="5" value="0" aria-describedby="blend-hint">
@@ -72,6 +99,10 @@
           <button type="button" class="second" id="cancel">Cancel</button>
         </div>
         <button type="submit" class="main" id="go">Upscale photo</button>
+        <div id="name-row" hidden>
+          <label for="name">File name</label>
+          <div class="name"><input type="text" id="name" maxlength="120" autocomplete="off" spellcheck="false" enterkeyhint="done"><span id="ext">.jpg</span></div>
+        </div>
         <div class="save" id="save" hidden>
           <button type="button" class="main" id="download">Download</button>
           <select id="format" aria-label="File type"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select>
@@ -83,21 +114,22 @@
   <section class="stage" aria-label="Photo">
     <div class="view" id="view">
       <div class="photo" id="photo" data-w="{{w}}" data-h="{{h}}">
-        <img class="sample" src="/samples/{{img}}-before.webp" width="{{w}}" height="{{h}}" alt="Before upscaling: {{alt}}">
+        <img class="sample" src="/samples/{{img}}-before.webp" width="{{w}}" height="{{h}}" alt="Before: {{alt}}">
         <canvas id="before"></canvas>
-        <div class="after" id="after">
-          <img class="sample" src="/samples/{{img}}-after.webp" srcset="/samples/{{img}}-after-800.webp 800w, /samples/{{img}}-after.webp {{w}}w" sizes="(max-width: 860px) 100vw, 70vw" width="{{w}}" height="{{h}}" fetchpriority="high" alt="After upscaling 4 times: {{alt}}">
-          <canvas id="result"></canvas><canvas id="texture"></canvas>
+        <div class="after{{checks}}" id="after">
+          <img class="sample" src="/samples/{{img}}-after.webp" srcset="/samples/{{img}}-after-800.webp 800w, /samples/{{img}}-after.webp {{w}}w" sizes="(max-width: 860px) 100vw, 70vw" width="{{w}}" height="{{h}}" fetchpriority="high" alt="{{done}}: {{alt}}">
+          <div id="subject"><canvas id="result"></canvas><canvas id="texture"></canvas></div>
         </div>
       </div>
       <div class="split" id="split" role="slider" tabindex="0" aria-label="Compare original and upscaled" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span></span></div>
+      <div class="ring" id="ring" hidden></div>
     </div>
     <div class="caption">
       <p id="cap-before">Original <span>{{bw}} × {{bh}}</span></p>
       <div class="zoom" id="zoom" role="group" aria-label="Zoom">
         <button type="button" data-zoom="fit" aria-pressed="true">Fit</button><button type="button" data-zoom="full" aria-pressed="false">100%</button>
       </div>
-      <p id="cap-after">Upscaled <span>{{w}} × {{h}}</span></p>
+      <p id="cap-after">{{done}} <span>{{w}} × {{h}}</span></p>
     </div>
   </section>
 </div>
@@ -112,10 +144,11 @@
   <div>
     <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" loading="lazy">TrueUpscale</a>
     <nav aria-label="Footer">{{nav}}</nav>
-    <p>Upscaling uses <a href="https://github.com/xinntao/Real-ESRGAN" rel="noopener">Real-ESRGAN</a> by Xintao Wang and others, run by <a href="https://onnxruntime.ai" rel="noopener">ONNX Runtime</a>. Cat photo by Stéfan van der Walt (CC0). Coffee photo by Rachel Michetti (CC0). Pavilion photo by <a href="https://www.flickr.com/photos/danielbuechele/6061409035/" rel="noopener">danielbuechele</a> (<a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a>), upscaled and resized. <a href="/licenses.txt">Software licences</a></p>
+    <p>Upscaling uses <a href="https://github.com/xinntao/Real-ESRGAN" rel="noopener">Real-ESRGAN</a> by Xintao Wang and others, run by <a href="https://onnxruntime.ai" rel="noopener">ONNX Runtime</a>. Cat photo by Stéfan van der Walt (CC0). Coffee photo by Rachel Michetti (CC0). Pavilion photo by <a href="https://www.flickr.com/photos/danielbuechele/6061409035/" rel="noopener">danielbuechele</a> (<a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a>), upscaled and resized. Background removal uses <a href="https://github.com/ZhengPeng7/BiRefNet" rel="noopener">BiRefNet</a> by Peng Zheng and others. <a href="/licenses.txt">Software licences</a></p>
   </div>
 </footer>
 <div class="drop" id="drop" hidden><p>Drop the photo to open it</p></div>
 <script type="module" src="/src/main.ts"></script>
+{{beacon}}
 </body>
 </html>

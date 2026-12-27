@@ -20,6 +20,7 @@ export const pages = [
     {{shot:travel|Travel photo|640 × 427, upscaled with Max|roof tiles and carved railings on a lakeside pavilion}}
     {{shot:grain|Grain and compression|300 × 200, cleaned with Fast. We added the grain for this test.|cup of coffee on a red saucer}}
     {{shot:art|Drawings and anime|400 × 266, upscaled with Art|drawing of a house, power lines and a black cat at sunset}}
+    {{shot:cut|Background removed|The same cup, cut from the table and saved as a transparent PNG|espresso in a red cup on a wooden table}}
   </div>
 </section>
 <section class="wide" id="how">
@@ -27,17 +28,18 @@ export const pages = [
   <ol class="steps">
     <li><h3>Choose a photo</h3><p>Pick one, drop it on the page or paste it. ${files}</p></li>
     <li><h3>Set quality and size</h3><p>Fast suits most photos. Max draws finer hair and fabric. Art is for anime and drawings. Then choose 2× or 4×.</p></li>
-    <li><h3>Compare and download</h3><p>Drag the line to check the result, then save it as JPEG, PNG or WebP at full size.</p></li>
+    <li><h3>Compare and download</h3><p>Drag the line to check the result. Name the file and save it as JPEG, PNG or WebP at full size.</p></li>
   </ol>
 </section>
 <section class="band" id="privacy"><div>
   <h2>Your photos never leave your device</h2>
-  <div><p>Most online upscalers send your picture to their servers. This one sends the upscaler to you. There are no trackers, no cookies and no copies of your photos.</p>
+  <div><p>Most online upscalers send your picture to their servers. This one sends the upscaler to you. No copies of your photos are kept anywhere. {{tracking}}</p>
   <p>After the first use it also works offline, so you can upscale on a plane or keep client files on your own computer.</p></div>
 </div></section>
 <section class="wide" id="uses">
-  <h2>Upscale for a specific job</h2>
+  <h2>More free tools</h2>
   <ul class="uses">
+    <li><a href="/background-remover/">Background remover</a><p>Cut out people, products and animals, and save a transparent PNG.</p></li>
     <li><a href="/anime-upscaler/">Anime and art upscaler</a><p>A separate model that keeps lines crisp and colours flat.</p></li>
     <li><a href="/upscale-image-for-print/">Upscale images for print</a><p>How many pixels you need, from a 6 × 4 inch photo to an A2 poster.</p></li>
     <li><a href="/product-photo-upscaler/">Product photo upscaler</a><p>Reach the zoom sizes that Amazon, Etsy and Shopify stores use.</p></li>
@@ -60,6 +62,45 @@ export const pages = [
       { q: 'Can I upscale an image to 4K?', a: 'Yes. 4K is 3840 × 2160 pixels, so a photo that is at least 960 × 540 reaches it at 4×.' },
       speed,
       { q: 'Does it work on a phone?', a: 'Yes, in an up-to-date browser. Phones have less memory, so very large photos may need a computer.' }],
+  },
+  {
+    path: '/background-remover/', nav: 'Background remover', preset: 'fast', task: 'cut',
+    title: 'Free Background Remover: Transparent PNG | TrueUpscale',
+    description: 'Remove the background from any photo, free. Clean edges on hair and fur, full-size transparent PNG, no sign-up or watermark. Photos stay on your device.',
+    h1: 'Free background remover',
+    lede: 'Cut out people, products and animals with clean edges, then save a full-size transparent PNG.',
+    sample: { img: 'cut', w: 1200, h: 800, bw: 1200, bh: 800, alt: 'espresso in a red cup and saucer on a wooden table', done: 'Cutout' },
+    body: `
+<section class="wide" id="how">
+  <h2>How to remove a background</h2>
+  <ol class="steps">
+    <li><h3>Choose a photo</h3><p>Pick one, drop it on the page or paste it. ${files}</p></li>
+    <li><h3>Remove the background</h3><p>The main subject is found for you. Plain-colour backgrounds behind logos are removed exactly, with no dark or white edge left over.</p></li>
+    <li><h3>Pick a background and save</h3><p>Keep it transparent, make it white or choose a colour. Name the file and download it at full size.</p></li>
+  </ol>
+</section>
+<section class="text">
+  <h2>Clean edges, not a coloured fringe</h2>
+  <p>Hair and soft edges always pick up some of what was behind them. Many tools leave that colour in, so a photo taken on grass gets a green outline on a white page. This one works out how much of each edge belongs to the subject and takes the old background’s colour out.</p>
+  <h2>What works well and what doesn’t</h2>
+  <dl>
+    <div><dt>Products</dt><dd>Excellent, including handles and gaps. Choose White for store listings.</dd></div>
+    <div><dt>Logos</dt><dd>Excellent on a plain colour. Letter holes are cleared as well.</dd></div>
+    <div><dt>People and pets</dt><dd>Very good, including hair and fur. Loose single hairs may be lost.</dd></div>
+    <div><dt>Several subjects</dt><dd>Usually keeps everything that stands out. Crop first if you want only one.</dd></div>
+    <div><dt>Glass and smoke</dt><dd>Poor. See-through things keep part of the old background.</dd></div>
+    <div><dt>Hidden subjects</dt><dd>If a branch crosses the subject, it is removed and leaves a gap. Paint it back with Restore.</dd></div>
+  </dl>
+  <h2>Fix anything by hand</h2>
+  <p>If a piece is missing or something is left behind, use Restore or Erase and paint over it. A faint copy of the original shows you what can be brought back, and Undo takes back one stroke at a time.</p>
+  <h2>Make it bigger too</h2>
+  <p>After removing the background, switch to Upscale and make the cutout 2 or 4 times larger. It stays transparent. This helps with small supplier photos that need to be 2000 pixels or more.</p>
+</section>`,
+    faq: [free, privacy,
+      { q: 'Is the download full size?', a: 'Yes. The cutout is saved at the same size as your photo. There is no smaller preview version and no paid HD version.' },
+      { q: 'How do I save a transparent background?', a: 'Choose Transparent and save as PNG or WebP. JPEG can’t store transparency, so it is only offered with a white or coloured background.' },
+      { q: 'How long does it take?', a: 'The first time, it downloads about 45 MB. After that, expect a few seconds to a minute on most computers.' },
+      { q: 'Does it work on a phone?', a: 'It needs about 2.5 GB of memory, which many phones don’t allow a web page to use. If it stops, use a computer.' }],
   },
   {
     path: '/anime-upscaler/', nav: 'Anime and art', preset: 'art',
@@ -149,7 +190,7 @@ export const pages = [
     <div><dt>Labels and logos</dt><dd>Small lettering is the first thing to go wrong. If it is unreadable in the original, take a new photo.</dd></div>
     <div><dt>Fabric and grain</dt><dd>If a weave looks too smooth, raise Original texture until it matches the real thing.</dd></div>
     <div><dt>Colour</dt><dd>Drag the compare line across the product. The shade should not change.</dd></div>
-    <div><dt>White background</dt><dd>Upscaling doesn’t remove a background. Do that afterwards, when the edges are cleaner.</dd></div>
+    <div><dt>White background</dt><dd>Use the <a href="/background-remover/">background remover</a> first and choose White, then upscale the cutout.</dd></div>
   </dl>
 </section>`,
     faq: [free,

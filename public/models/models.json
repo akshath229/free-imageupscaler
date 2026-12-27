@@ -1,0 +1,36 @@
+{
+ "fast": {
+  "graph": "fast.onnx",
+  "weights": {
+   "parts": [
+    "fast.0.bin"
+   ],
+   "bytes": 2426592
+  },
+  "keepGrain": {
+   "parts": [
+    "fast-grain.0.bin"
+   ],
+   "bytes": 2426592
+  }
+ },
+ "max": {
+  "graph": "max.onnx",
+  "weights": {
+   "parts": [
+    "max.0.bin",
+    "max.1.bin"
+   ],
+   "bytes": 33395974
+  }
+ },
+ "art": {
+  "graph": "art.onnx",
+  "weights": {
+   "parts": [
+    "art.0.bin"
+   ],
+   "bytes": 8935558
+  }
+ }
+}

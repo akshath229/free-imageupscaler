@@ -1,0 +1,10 @@
+node_modules
+dist
+public/ort
+.wrangler
+/index.html
+/anime-upscaler
+/upscale-image-for-print
+/product-photo-upscaler
+/public/robots.txt
+/public/sitemap.xml

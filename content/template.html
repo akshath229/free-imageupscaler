@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="TrueUpscale">
+<meta property="og:title" content="{{title}}"><meta property="og:description" content="{{description}}">
+{{abs}}
+<meta name="theme-color" content="#ffc800">
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" as="image" href="/samples/{{img}}-after.webp" imagesrcset="/samples/{{img}}-after-800.webp 800w, /samples/{{img}}-after.webp {{w}}w" imagesizes="(max-width: 860px) 100vw, 70vw" fetchpriority="high">
+<link rel="stylesheet" href="/src/style.css">
+<script type="application/ld+json">{{json}}</script>
+</head>
+<body data-preset="{{preset}}">
+<a class="skip" href="#tool">Skip to the upscaler</a>
+<header class="top">
+  <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28">TrueUpscale</a>
+  <nav aria-label="Main">{{nav}}</nav>
+</header>
+<main>
+<div class="tool" id="tool">
+  <section class="panel" aria-label="Upscaler">
+    <div id="intro">
+      <h1>{{h1}}</h1>
+      <p class="lede">{{lede}}</p>
+      <button type="button" class="main" id="choose">Choose a photo</button>
+      <p class="hint" id="intro-hint">Or drop one here, or paste it.</p>
+      <p class="error" id="intro-error" role="alert" hidden></p>
+      <p class="terms">No account, watermark or daily limit.</p>
+    </div>
+    <form id="controls" hidden>
+      <div class="file">
+        <p id="file-name"></p>
+        <button type="button" class="link" id="change">Change photo</button>
+      </div>
+      <fieldset id="quality">
+        <legend>Quality</legend>
+        <label class="option"><input type="radio" name="model" value="fast"><span><b>Fast</b><small>Clean and sharp. Right for most photos.</small></span></label>
+        <label class="option"><input type="radio" name="model" value="max"><span><b>Max</b><small>Finer hair, fabric and leaves. Much slower. <i id="max-note">33&nbsp;MB to download, once.</i></small></span></label>
+        <label class="option"><input type="radio" name="model" value="art"><span><b>Art</b><small>For anime, drawings and logos. <i id="art-note">9&nbsp;MB to download, once.</i></small></span></label>
+      </fieldset>
+      <fieldset id="size">
+        <legend>Size</legend>
+        <div class="sizes">
+          <label><input type="radio" name="scale" value="1"><span><b>Same</b><small></small></span></label>
+          <label><input type="radio" name="scale" value="2"><span><b>2×</b><small></small></span></label>
+          <label><input type="radio" name="scale" value="4"><span><b>4×</b><small></small></span></label>
+        </div>
+        <p class="hint" id="print"></p>
+        <p class="hint" id="size-note" hidden></p>
+      </fieldset>
+      <div class="range" id="grain-row">
+        <label for="grain">Grain removal</label><output id="grain-out" for="grain">100%</output>
+        <input type="range" id="grain" min="0" max="100" step="10" value="100">
+      </div>
+      <div class="range" id="texture-row" hidden>
+        <label for="blend">Original texture</label><output id="blend-out" for="blend">0%</output>
+        <input type="range" id="blend" min="0" max="50" step="5" value="0" aria-describedby="blend-hint">
+        <p class="hint" id="blend-hint">Raise this if the result looks too smooth.</p>
+      </div>
+      <p class="error" id="error" role="alert" hidden></p>
+      <p class="hint" id="device"></p>
+      <div class="act">
+        <div class="progress" id="progress" hidden>
+          <progress id="bar" max="1" value="0" aria-label="Progress"></progress>
+          <p id="status"></p>
+          <button type="button" class="second" id="cancel">Cancel</button>
+        </div>
+        <button type="submit" class="main" id="go">Upscale photo</button>
+        <div class="save" id="save" hidden>
+          <button type="button" class="main" id="download">Download</button>
+          <select id="format" aria-label="File type"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select>
+        </div>
+      </div>
+    </form>
+    <p class="sr" id="live" aria-live="polite"></p>
+  </section>
+  <section class="stage" aria-label="Photo">
+    <div class="view" id="view">
+      <div class="photo" id="photo" data-w="{{w}}" data-h="{{h}}">
+        <img class="sample" src="/samples/{{img}}-before.webp" width="{{w}}" height="{{h}}" alt="Before upscaling: {{alt}}">
+        <canvas id="before"></canvas>
+        <div class="after" id="after">
+          <img class="sample" src="/samples/{{img}}-after.webp" srcset="/samples/{{img}}-after-800.webp 800w, /samples/{{img}}-after.webp {{w}}w" sizes="(max-width: 860px) 100vw, 70vw" width="{{w}}" height="{{h}}" fetchpriority="high" alt="After upscaling 4 times: {{alt}}">
+          <canvas id="result"></canvas><canvas id="texture"></canvas>
+        </div>
+      </div>
+      <div class="split" id="split" role="slider" tabindex="0" aria-label="Compare original and upscaled" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span></span></div>
+    </div>
+    <div class="caption">
+      <p id="cap-before">Original <span>{{bw}} × {{bh}}</span></p>
+      <div class="zoom" id="zoom" role="group" aria-label="Zoom">
+        <button type="button" data-zoom="fit" aria-pressed="true">Fit</button><button type="button" data-zoom="full" aria-pressed="false">100%</button>
+      </div>
+      <p id="cap-after">Upscaled <span>{{w}} × {{h}}</span></p>
+    </div>
+  </section>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+{{body}}
+<section class="text faq" id="questions">
+  <h2>Questions</h2>
+    {{faq}}
+</section>
+</main>
+<footer>
+  <div>
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="28" height="28" loading="lazy">TrueUpscale</a>
+    <nav aria-label="Footer">{{nav}}</nav>
+    <p>Upscaling uses <a href="https://github.com/xinntao/Real-ESRGAN" rel="noopener">Real-ESRGAN</a> by Xintao Wang and others, run by <a href="https://onnxruntime.ai" rel="noopener">ONNX Runtime</a>. Cat photo by Stéfan van der Walt (CC0). Coffee photo by Rachel Michetti (CC0). Pavilion photo by <a href="https://www.flickr.com/photos/danielbuechele/6061409035/" rel="noopener">danielbuechele</a> (<a href="https://creativecommons.org/licenses/by/2.0/" rel="noopener">CC BY 2.0</a>), upscaled and resized. <a href="/licenses.txt">Software licences</a></p>
+  </div>
+</footer>
+<div class="drop" id="drop" hidden><p>Drop the photo to open it</p></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

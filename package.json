@@ -1,0 +1,22 @@
+{
+  "name": "trueupscale",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "prepare-files": "node scripts/prepare-runtime.mjs && node scripts/build-pages.mjs",
+    "dev": "npm run prepare-files && vite",
+    "build": "npm run prepare-files && tsc --noEmit && vite build",
+    "preview": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.0",
+    "onnxruntime-web": "^1.31.1"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
+  }
+}
